@@ -33,6 +33,11 @@ public:
      */
     void reset(const EGDescription& desc, const Region& region, int delay, float velocity, float sampleRate) noexcept;
     /**
+     * @brief SampleCloud fork: a description owned by this envelope, for an envelope that
+     * replaces the region's (it must outlive the voice, like the region's own).
+     */
+    EGDescription& ownDescription() noexcept { return ownDesc_; }
+    /**
      * @brief Get the next block of values for the envelope.
      *
      * @param output
@@ -84,6 +89,7 @@ public:
     void stopDynamicUpdates() { dynamic_ = false; }
 
 private:
+    EGDescription ownDesc_;
     float sampleRate { config::defaultSampleRate };
     int secondsToSamples(Float timeInSeconds) const noexcept;
     Float secondsToLinRate(Float timeInSeconds) const noexcept;

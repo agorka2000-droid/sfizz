@@ -1035,6 +1035,53 @@ public:
     const std::vector<std::pair<uint16_t, std::string>>& getCCLabels() const noexcept;
 
     /**
+     * @brief SampleCloud fork: what one region of the loaded file answers to, for drawing a
+     * key map (which keys sound, how many layers, keyswitches).
+     */
+    struct RegionSummary {
+        uint8_t loKey { 0 };
+        uint8_t hiKey { 127 };
+        uint8_t keyCenter { 60 };     ///< pitch_keycenter: the key the sample plays unshifted
+        float loVel { 0.0f };         ///< velocity range, 0..1
+        float hiVel { 1.0f };
+        float loRand { 0.0f };        ///< random range, 0..1 (lorand/hirand round robins)
+        float hiRand { 1.0f };
+        uint8_t sequenceLength { 1 }; ///< seq_length (round robins)
+        uint8_t sequencePosition { 1 };
+        int16_t swLastLo { -1 };      ///< sw_last key range, -1 if the region has none
+        int16_t swLastHi { -1 };
+        bool onNote { true };         ///< triggered by notes (not by CCs)
+        bool releaseTrigger { false };///< trigger=release or release_key
+        bool generator { false };     ///< a *sine, *saw... instead of a sample
+        std::string sample;           ///< sample path as written in the file
+        std::string keyswitchLabel;   ///< sw_label
+    };
+
+    /**
+     * @brief SampleCloud fork: summaries of all regions of the loaded file.
+     *
+     * @par Thread-safety constraints
+     * - @b CT: the function must be invoked from the Control thread
+     */
+    std::vector<RegionSummary> getRegionSummaries() const;
+
+    /**
+     * @brief SampleCloud fork: one amplitude envelope for every region, in place of the
+     * regions' own ampeg_attack, ampeg_decay, ampeg_sustain and ampeg_release. Notes started
+     * after the call use it.
+     *
+     * @param enabled  false: every region uses its own envelope again.
+     * @param attack   seconds
+     * @param decay    seconds
+     * @param sustain  level, 0..1
+     * @param release  seconds
+     *
+     * @par Thread-safety constraints
+     * - @b RT: the function must be invoked from the Real-time thread
+     */
+    void setAmpEnvelopeOverride(bool enabled, float attack, float decay, float sustain, float release) noexcept;
+
+    /**
      * @brief Export a MIDI Name document describing the currently loaded SFZ file.
      * @since 1.0.0
      *

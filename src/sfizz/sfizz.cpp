@@ -5,6 +5,8 @@
 // If not, contact the sfizz maintainers at https://github.com/sfztools/sfizz
 
 #include "Synth.h"
+#include "SynthConfig.h"
+#include "Region.h"
 #include "Messaging.h"
 #include "sfizz.hpp"
 #include "sfizz_private.hpp"
@@ -397,6 +399,54 @@ const std::vector<std::pair<uint8_t, std::string>>& sfz::Sfizz::getKeyLabels() c
 const std::vector<std::pair<uint16_t, std::string>>& sfz::Sfizz::getCCLabels() const noexcept
 {
     return synth->synth.getCCLabels();
+}
+
+std::vector<sfz::Sfizz::RegionSummary> sfz::Sfizz::getRegionSummaries() const
+{
+    const sfz::Synth& s = synth->synth;
+    std::vector<RegionSummary> out;
+    const int n = s.getNumRegions();
+    out.reserve(static_cast<size_t>(n));
+    for (int i = 0; i < n; ++i) {
+        const sfz::Region* r = s.getRegionView(i);
+        if (!r)
+            continue;
+        RegionSummary rs;
+        rs.loKey = r->keyRange.getStart();
+        rs.hiKey = r->keyRange.getEnd();
+        rs.keyCenter = r->pitchKeycenter;
+        rs.loVel = r->velocityRange.getStart();
+        rs.hiVel = r->velocityRange.getEnd();
+        rs.loRand = r->randRange.getStart();
+        rs.hiRand = r->randRange.getEnd();
+        rs.sequenceLength = r->sequenceLength;
+        rs.sequencePosition = r->sequencePosition;
+        if (r->lastKeyswitchRange) {
+            rs.swLastLo = r->lastKeyswitchRange->getStart();
+            rs.swLastHi = r->lastKeyswitchRange->getEnd();
+        } else if (r->lastKeyswitch) {
+            rs.swLastLo = rs.swLastHi = *r->lastKeyswitch;
+        }
+        rs.onNote = r->triggerOnNote;
+        rs.releaseTrigger = r->isRelease();
+        rs.generator = r->isGenerator();
+        if (r->sampleId)
+            rs.sample = r->sampleId->filename();
+        if (r->keyswitchLabel)
+            rs.keyswitchLabel = *r->keyswitchLabel;
+        out.push_back(std::move(rs));
+    }
+    return out;
+}
+
+void sfz::Sfizz::setAmpEnvelopeOverride(bool enabled, float attack, float decay, float sustain, float release) noexcept
+{
+    auto& ov = synth->synth.getResources().getSynthConfig().ampEnvelopeOverride;
+    ov.enabled = enabled;
+    ov.attack = attack < 0.0f ? 0.0f : attack;
+    ov.decay = decay < 0.0f ? 0.0f : decay;
+    ov.sustain = sustain < 0.0f ? 0.0f : (sustain > 1.0f ? 1.0f : sustain);
+    ov.release = release < 0.0f ? 0.0f : release;
 }
 
 void sfz::Sfizz::ClientDeleter::operator()(Client *client) const noexcept

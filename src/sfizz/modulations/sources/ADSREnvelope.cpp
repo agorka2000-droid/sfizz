@@ -13,8 +13,8 @@
 
 namespace sfz {
 
-ADSREnvelopeSource::ADSREnvelopeSource(VoiceManager& manager)
-    : voiceManager_(manager)
+ADSREnvelopeSource::ADSREnvelopeSource(VoiceManager& manager, const SynthConfig& config)
+    : voiceManager_(manager), config_(config)
 {
 }
 
@@ -76,6 +76,26 @@ void ADSREnvelopeSource::init(const ModKey& sourceKey, NumericId<Voice> voiceId,
     ADSREnvelope* eg = getEG(voice, sourceKey);
     const EGDescription* desc = getEGDescription(region, sourceKey);
     ASSERT(eg);
+
+    // SampleCloud fork: the host's envelope in place of the region's attack, decay, sustain and
+    // release. Only scalar fields are set, so no allocation happens here (audio thread).
+    const auto& ov = config_.ampEnvelopeOverride;
+    if (ov.enabled && desc && sourceKey.id() == ModId::AmpEG) {
+        EGDescription& own = eg->ownDescription();
+        own.delay = desc->delay;
+        own.start = desc->start;
+        own.depth = desc->depth;
+        own.vel2delay = desc->vel2delay;
+        own.vel2depth = desc->vel2depth;
+        own.attack = ov.attack;
+        own.hold = 0.0f;
+        own.decay = ov.decay;
+        own.sustain = ov.sustain;
+        own.release = ov.release;
+        own.vel2attack = own.vel2hold = own.vel2decay = own.vel2sustain = own.vel2release = 0.0f;
+        own.dynamic = false;
+        desc = &own;
+    }
 
     const TriggerEvent& triggerEvent = voice->getTriggerEvent();
     const float sampleRate = voice->getSampleRate();

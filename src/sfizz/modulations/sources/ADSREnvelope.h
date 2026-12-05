@@ -7,13 +7,14 @@
 #pragma once
 #include "../ModGenerator.h"
 #include "../../VoiceManager.h"
+#include "../../SynthConfig.h"
 
 namespace sfz {
 class Synth;
 
 class ADSREnvelopeSource : public ModGenerator {
 public:
-    explicit ADSREnvelopeSource(VoiceManager &manager);
+    ADSREnvelopeSource(VoiceManager &manager, const SynthConfig& config);
     void init(const ModKey& sourceKey, NumericId<Voice> voiceId, unsigned delay) override;
     void release(const ModKey& sourceKey, NumericId<Voice> voiceId, unsigned delay) override;
     void cancelRelease(const ModKey& sourceKey, NumericId<Voice> voiceId, unsigned delay) override;
@@ -21,6 +22,7 @@ public:
 
 private:
     VoiceManager& voiceManager_;
+    const SynthConfig& config_;
 };
 
 } // namespace sfz

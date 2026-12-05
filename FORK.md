@@ -27,4 +27,11 @@ the instrument plugin of [sample.cloud](https://sample.cloud). Many thanks to th
   `Base::template do_pop_any(...)` without a template argument list, which Clang 19+ (Xcode 16.3+)
   rejects. The stray `template` keyword is removed, as in upstream atomic_queue.
 
+- **Key map and envelope for the player** (additions, nothing upstream behaves differently):
+  `Sfizz::getRegionSummaries()` lists what each region answers to (keys, velocities, round
+  robins, keyswitches, sample), so the player can draw which keys sound;
+  `Sfizz::setAmpEnvelopeOverride()` gives every region one amplitude envelope in place of its own
+  attack, decay, sustain and release (`SynthConfig::ampEnvelopeOverride`, read by
+  `ADSREnvelopeSource::init` into a description each `ADSREnvelope` owns).
+
 Bug reports about the engine are welcome in the player's repository.
