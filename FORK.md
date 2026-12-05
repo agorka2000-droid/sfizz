@@ -23,5 +23,8 @@ the instrument plugin of [sample.cloud](https://sample.cloud). Many thanks to th
   not be opened. On Windows the build now always uses ghc::filesystem (UTF-8 narrow strings, wide
   Windows APIs): `src/external/ghc_utf8/ghc/fs_std*.hpp` take the place of the ghc headers there,
   set up in `cmake/SfizzDeps.cmake`. macOS and Linux are unchanged.
+- **Builds with current Clang.** `external/atomic_queue/.../atomic_queue.h` called
+  `Base::template do_pop_any(...)` without a template argument list, which Clang 19+ (Xcode 16.3+)
+  rejects. The stray `template` keyword is removed, as in upstream atomic_queue.
 
 Bug reports about the engine are welcome in the player's repository.
