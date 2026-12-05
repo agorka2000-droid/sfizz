@@ -17,6 +17,11 @@ the instrument plugin of [sample.cloud](https://sample.cloud). Many thanks to th
 
 ## Changes to upstream sources
 
-None yet.
+- **UTF-8 paths on Windows.** sfizz passes UTF-8 `std::string`s to `fs::path` everywhere, but with
+  C++17 on MSVC `fs` was `std::filesystem`, which reads narrow strings in the ANSI code page: an
+  `.sfz` or sample with non-ASCII characters in its path (for example a Cyrillic user folder) could
+  not be opened. On Windows the build now always uses ghc::filesystem (UTF-8 narrow strings, wide
+  Windows APIs): `src/external/ghc_utf8/ghc/fs_std*.hpp` take the place of the ghc headers there,
+  set up in `cmake/SfizzDeps.cmake`. macOS and Linux are unchanged.
 
 Bug reports about the engine are welcome in the player's repository.

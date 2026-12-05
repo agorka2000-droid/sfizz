@@ -284,6 +284,11 @@ else()
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/fs_std_impl.cpp" "#include <ghc/fs_std_impl.hpp>")
     add_library(sfizz_filesystem_impl STATIC "${CMAKE_CURRENT_BINARY_DIR}/fs_std_impl.cpp")
     target_include_directories(sfizz_filesystem_impl PUBLIC ${SFIZZ_FILESYSTEM_INCLUDE_DIR})
+    # SampleCloud fork: on Windows always use ghc::filesystem, which reads std::string paths as UTF-8
+    # (std::filesystem uses the ANSI code page there). See src/external/ghc_utf8/ghc/fs_std.hpp.
+    if(WIN32 AND NOT SFIZZ_USE_SYSTEM_GHC_FS)
+        target_include_directories(sfizz_filesystem_impl BEFORE PUBLIC "src/external/ghc_utf8")
+    endif()
     # Add the needed linker option for GCC 8
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU"
         AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 8.0
