@@ -233,11 +233,19 @@ public:
         std::string name;
         std::string value; ///< with $variables expanded
         int line { 0 };
+        /// Where the name starts and where the value starts and ends (just after its last
+        /// character) in the file as written: lines from 1, columns in bytes from 0.
+        int column { 0 };
+        int valueLine { 0 }, valueColumn { 0 };
+        int valueEndLine { 0 }, valueEndColumn { 0 };
+        std::string file; ///< empty: the block's file (else an #include inside the block)
     };
     struct SourceBlock {
         std::string header; ///< "global", "master", "group", "region", "control", "curve", ...
         std::string file;
         int line { 0 };
+        int column { 0 };                       ///< of the '<', in bytes from 0
+        int endLine { 0 }, endColumn { 0 };     ///< just after the '>'
         std::vector<SourceOpcode> opcodes;
     };
     /**

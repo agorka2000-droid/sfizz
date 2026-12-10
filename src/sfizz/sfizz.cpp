@@ -462,9 +462,23 @@ std::vector<sfz::Sfizz::SourceBlock> sfz::Sfizz::getSourceBlocks() const
         sb.header = b.header;
         sb.file = b.file;
         sb.line = b.line;
+        sb.column = b.column;
+        sb.endLine = b.endLine;
+        sb.endColumn = b.endColumn;
         sb.opcodes.reserve(b.opcodes.size());
-        for (const auto& o : b.opcodes)
-            sb.opcodes.push_back({ o.name, o.value, o.line });
+        for (const auto& o : b.opcodes) {
+            SourceOpcode so;
+            so.name = o.name;
+            so.value = o.value;
+            so.line = o.line;
+            so.column = o.column;
+            so.valueLine = o.valueLine;
+            so.valueColumn = o.valueColumn;
+            so.valueEndLine = o.valueEndLine;
+            so.valueEndColumn = o.valueEndColumn;
+            so.file = o.file;
+            sb.opcodes.push_back(std::move(so));
+        }
         out.push_back(std::move(sb));
     }
     return out;

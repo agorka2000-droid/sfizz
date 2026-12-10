@@ -184,14 +184,31 @@ void Synth::Impl::onParseHeader(const SourceRange& range, const std::string& hea
     if (range.start.filePath)
         b.file = range.start.filePath->string();
     b.line = static_cast<int>(range.start.lineNumber) + 1;
+    b.column = static_cast<int>(range.start.columnNumber);
+    b.endLine = static_cast<int>(range.end.lineNumber) + 1;
+    b.endColumn = static_cast<int>(range.end.columnNumber);
     sourceBlocks_.push_back(std::move(b));
 }
 
-void Synth::Impl::onParseOpcode(const SourceRange& rangeOpcode, const SourceRange&, const std::string& name, const std::string& value)
+void Synth::Impl::onParseOpcode(const SourceRange& rangeOpcode, const SourceRange& rangeValue, const std::string& name, const std::string& value)
 {
     if (sourceBlocks_.empty())
         return; // an opcode under no header: the parser warns about it
-    sourceBlocks_.back().opcodes.push_back({ name, value, static_cast<int>(rangeOpcode.start.lineNumber) + 1 });
+    SourceOpcode o;
+    o.name = name;
+    o.value = value;
+    o.line = static_cast<int>(rangeOpcode.start.lineNumber) + 1;
+    o.column = static_cast<int>(rangeOpcode.start.columnNumber);
+    o.valueLine = static_cast<int>(rangeValue.start.lineNumber) + 1;
+    o.valueColumn = static_cast<int>(rangeValue.start.columnNumber);
+    o.valueEndLine = static_cast<int>(rangeValue.end.lineNumber) + 1;
+    o.valueEndColumn = static_cast<int>(rangeValue.end.columnNumber);
+    if (rangeOpcode.start.filePath) {
+        std::string file = rangeOpcode.start.filePath->string();
+        if (file != sourceBlocks_.back().file)
+            o.file = std::move(file);
+    }
+    sourceBlocks_.back().opcodes.push_back(std::move(o));
 }
 
 void Synth::Impl::buildRegion(const std::vector<Opcode>& regionOpcodes)

@@ -37,6 +37,8 @@ the instrument plugin of [sample.cloud](https://sample.cloud). Many thanks to th
   listens to `onParseHeader` and `onParseOpcode` and keeps every block of the file with its file
   and line; `Sfizz::getSourceBlocks()` returns them, each `RegionSummary` names the global,
   master, group and region block it was built from, and `Sfizz::getParseMessages()` returns the
-  parser's errors and warnings with their lines (they were only printed before).
+  parser's errors and warnings with their lines (they were only printed before). Blocks and
+  opcodes carry their columns too (where a header ends, where a name and its value start and
+  end), so the player can change one value in the file without touching the rest.
 
 Bug reports about the engine are welcome in the player's repository.
