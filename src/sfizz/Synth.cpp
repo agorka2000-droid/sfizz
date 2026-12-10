@@ -99,6 +99,26 @@ void Synth::Impl::onParseFullBlock(const std::string& header, const std::vector<
         currentSet_ = sets_.back().get();
     };
 
+    const int block = static_cast<int>(sourceBlocks_.size()) - 1; // this header's (onParseHeader)
+    switch (hash(header)) {
+    case hash("global"):
+        globalSourceBlock_ = block;
+        masterSourceBlock_ = groupSourceBlock_ = -1;
+        break;
+    case hash("master"):
+        masterSourceBlock_ = block;
+        groupSourceBlock_ = -1;
+        break;
+    case hash("group"):
+        groupSourceBlock_ = block;
+        break;
+    case hash("region"):
+        regionSourceBlocks_.push_back({ globalSourceBlock_, masterSourceBlock_, groupSourceBlock_, block });
+        break;
+    default:
+        break;
+    }
+
     switch (hash(header)) {
     case hash("global"):
         globalOpcodes_ = members;
@@ -143,14 +163,35 @@ void Synth::Impl::onParseFullBlock(const std::string& header, const std::vector<
 
 void Synth::Impl::onParseError(const SourceRange& range, const std::string& message)
 {
+    parseMessages_.push_back({ true, range.start.filePath ? range.start.filePath->string() : std::string(),
+                               static_cast<int>(range.start.lineNumber) + 1, message });
     const auto relativePath = range.start.filePath->lexically_relative(parser_.originalDirectory());
     std::cerr << "Parse error in " << relativePath << " at line " << range.start.lineNumber + 1 << ": " << message << '\n';
 }
 
 void Synth::Impl::onParseWarning(const SourceRange& range, const std::string& message)
 {
+    parseMessages_.push_back({ false, range.start.filePath ? range.start.filePath->string() : std::string(),
+                               static_cast<int>(range.start.lineNumber) + 1, message });
     const auto relativePath = range.start.filePath->lexically_relative(parser_.originalDirectory());
     std::cerr << "Parse warning in " << relativePath << " at line " << range.start.lineNumber + 1 << ": " << message << '\n';
+}
+
+void Synth::Impl::onParseHeader(const SourceRange& range, const std::string& header)
+{
+    SourceBlock b;
+    b.header = header;
+    if (range.start.filePath)
+        b.file = range.start.filePath->string();
+    b.line = static_cast<int>(range.start.lineNumber) + 1;
+    sourceBlocks_.push_back(std::move(b));
+}
+
+void Synth::Impl::onParseOpcode(const SourceRange& rangeOpcode, const SourceRange&, const std::string& name, const std::string& value)
+{
+    if (sourceBlocks_.empty())
+        return; // an opcode under no header: the parser warns about it
+    sourceBlocks_.back().opcodes.push_back({ name, value, static_cast<int>(rangeOpcode.start.lineNumber) + 1 });
 }
 
 void Synth::Impl::buildRegion(const std::vector<Opcode>& regionOpcodes)
@@ -309,6 +350,10 @@ void Synth::Impl::clear()
     masterOpcodes_.clear();
     groupOpcodes_.clear();
     unknownOpcodes_.clear();
+    sourceBlocks_.clear();
+    globalSourceBlock_ = masterSourceBlock_ = groupSourceBlock_ = -1;
+    regionSourceBlocks_.clear();
+    parseMessages_.clear();
     modificationTime_ = absl::nullopt;
     playheadMoved_ = false;
 
@@ -1783,6 +1828,22 @@ const Layer* Synth::getLayerView(int idx) const noexcept
 {
     Impl& impl = *impl_;
     return (size_t)idx < impl.layers_.size() ? impl.layers_[idx].get() : nullptr;
+}
+
+const std::vector<Synth::SourceBlock>& Synth::getSourceBlocks() const noexcept
+{
+    return impl_->sourceBlocks_;
+}
+
+const std::vector<Synth::ParseMessage>& Synth::getParseMessages() const noexcept
+{
+    return impl_->parseMessages_;
+}
+
+std::array<int, 4> Synth::getRegionSourceBlocks(int idx) const noexcept
+{
+    const auto& v = impl_->regionSourceBlocks_;
+    return idx >= 0 && static_cast<size_t>(idx) < v.size() ? v[static_cast<size_t>(idx)] : std::array<int, 4> { -1, -1, -1, -1 };
 }
 
 const Region* Synth::getRegionView(int idx) const noexcept

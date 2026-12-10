@@ -434,7 +434,38 @@ std::vector<sfz::Sfizz::RegionSummary> sfz::Sfizz::getRegionSummaries() const
             rs.sample = r->sampleId->filename();
         if (r->keyswitchLabel)
             rs.keyswitchLabel = *r->keyswitchLabel;
+        const auto blocks = s.getRegionSourceBlocks(i);
+        rs.globalBlock = blocks[0];
+        rs.masterBlock = blocks[1];
+        rs.groupBlock = blocks[2];
+        rs.regionBlock = blocks[3];
         out.push_back(std::move(rs));
+    }
+    return out;
+}
+
+std::vector<sfz::Sfizz::ParseMessage> sfz::Sfizz::getParseMessages() const
+{
+    std::vector<ParseMessage> out;
+    for (const auto& m : synth->synth.getParseMessages())
+        out.push_back({ m.error, m.file, m.line, m.text });
+    return out;
+}
+
+std::vector<sfz::Sfizz::SourceBlock> sfz::Sfizz::getSourceBlocks() const
+{
+    std::vector<SourceBlock> out;
+    const auto& blocks = synth->synth.getSourceBlocks();
+    out.reserve(blocks.size());
+    for (const auto& b : blocks) {
+        SourceBlock sb;
+        sb.header = b.header;
+        sb.file = b.file;
+        sb.line = b.line;
+        sb.opcodes.reserve(b.opcodes.size());
+        for (const auto& o : b.opcodes)
+            sb.opcodes.push_back({ o.name, o.value, o.line });
+        out.push_back(std::move(sb));
     }
     return out;
 }

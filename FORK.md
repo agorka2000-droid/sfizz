@@ -33,5 +33,10 @@ the instrument plugin of [sample.cloud](https://sample.cloud). Many thanks to th
   `Sfizz::setAmpEnvelopeOverride()` gives every region one amplitude envelope in place of its own
   attack, decay, sustain and release (`SynthConfig::ampEnvelopeOverride`, read by
   `ADSREnvelopeSource::init` into a description each `ADSREnvelope` owns).
+- **Where things come from, for the player's Mapping page** (additions): `Synth::Impl` also
+  listens to `onParseHeader` and `onParseOpcode` and keeps every block of the file with its file
+  and line; `Sfizz::getSourceBlocks()` returns them, each `RegionSummary` names the global,
+  master, group and region block it was built from, and `Sfizz::getParseMessages()` returns the
+  parser's errors and warnings with their lines (they were only printed before).
 
 Bug reports about the engine are welcome in the player's repository.

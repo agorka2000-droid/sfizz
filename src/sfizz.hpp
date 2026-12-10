@@ -1055,7 +1055,49 @@ public:
         bool generator { false };     ///< a *sine, *saw... instead of a sample
         std::string sample;           ///< sample path as written in the file
         std::string keyswitchLabel;   ///< sw_label
+        /// The blocks it was built from, as indices into getSourceBlocks(); -1 where it has none.
+        int globalBlock { -1 };
+        int masterBlock { -1 };
+        int groupBlock { -1 };
+        int regionBlock { -1 };
     };
+
+    /// SampleCloud fork: a header of the loaded file and its opcodes, with file and line (from 1).
+    struct SourceOpcode {
+        std::string name;
+        std::string value; ///< with $variables expanded
+        int line { 0 };
+    };
+    struct SourceBlock {
+        std::string header; ///< "global", "master", "group", "region", "control", "curve", ...
+        std::string file;   ///< UTF-8
+        int line { 0 };
+        std::vector<SourceOpcode> opcodes;
+    };
+
+    /**
+     * @brief SampleCloud fork: every block (header with its opcodes) of the loaded file and the
+     * files it includes, in the order they were read.
+     *
+     * @par Thread-safety constraints
+     * - @b CT: the function must be invoked from the Control thread
+     */
+    std::vector<SourceBlock> getSourceBlocks() const;
+
+    /// SampleCloud fork: an error or warning of the parser, with file and line (from 1).
+    struct ParseMessage {
+        bool error { false };
+        std::string file; ///< UTF-8
+        int line { 0 };
+        std::string text;
+    };
+    /**
+     * @brief SampleCloud fork: the parser's errors and warnings for the loaded file.
+     *
+     * @par Thread-safety constraints
+     * - @b CT: the function must be invoked from the Control thread
+     */
+    std::vector<ParseMessage> getParseMessages() const;
 
     /**
      * @brief SampleCloud fork: summaries of all regions of the loaded file.

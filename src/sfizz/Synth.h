@@ -13,6 +13,7 @@
 #include <ghc/fs_std.hpp>
 #include <absl/strings/string_view.h>
 #include <memory>
+#include <array>
 #include <bitset>
 #include <string>
 #include <vector>
@@ -223,6 +224,41 @@ public:
      * @return const Region*
      */
     const Region* getRegionView(int idx) const noexcept;
+
+    /**
+     * @brief SampleCloud fork: a block of the loaded file (a header and its opcodes) with the
+     * file and line it comes from (lines from 1).
+     */
+    struct SourceOpcode {
+        std::string name;
+        std::string value; ///< with $variables expanded
+        int line { 0 };
+    };
+    struct SourceBlock {
+        std::string header; ///< "global", "master", "group", "region", "control", "curve", ...
+        std::string file;
+        int line { 0 };
+        std::vector<SourceOpcode> opcodes;
+    };
+    /**
+     * @brief SampleCloud fork: every block of the loaded file, in parse order.
+     */
+    const std::vector<SourceBlock>& getSourceBlocks() const noexcept;
+    /**
+     * @brief SampleCloud fork: the global, master, group and region block a region was built
+     * from, as indices into getSourceBlocks(); -1 where it has none.
+     */
+    std::array<int, 4> getRegionSourceBlocks(int idx) const noexcept;
+    /**
+     * @brief SampleCloud fork: the parser's errors and warnings for the loaded file.
+     */
+    struct ParseMessage {
+        bool error { false };
+        std::string file;
+        int line { 0 }; ///< from 1
+        std::string text;
+    };
+    const std::vector<ParseMessage>& getParseMessages() const noexcept;
     /**
      * @brief Get a raw view into a specific voice. This is mostly used
      * for testing.

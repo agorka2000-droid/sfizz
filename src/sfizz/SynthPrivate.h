@@ -42,6 +42,10 @@ struct Synth::Impl final: public Parser::Listener {
      */
     void onParseWarning(const SourceRange& range, const std::string& message) final;
 
+    // SampleCloud fork: where blocks and opcodes come from (Synth::getSourceBlocks)
+    void onParseHeader(const SourceRange& range, const std::string& header) final;
+    void onParseOpcode(const SourceRange& rangeOpcode, const SourceRange& rangeValue, const std::string& name, const std::string& value) final;
+
     /**
      * @brief Reset all CCs; to be used on CC 121
      *
@@ -276,6 +280,14 @@ struct Synth::Impl final: public Parser::Listener {
     std::vector<Opcode> globalOpcodes_;
     std::vector<Opcode> masterOpcodes_;
     std::vector<Opcode> groupOpcodes_;
+
+    // SampleCloud fork: the blocks of the file and, per region, the blocks it was built from
+    std::vector<Synth::SourceBlock> sourceBlocks_;
+    int globalSourceBlock_ { -1 };
+    int masterSourceBlock_ { -1 };
+    int groupSourceBlock_ { -1 };
+    std::vector<std::array<int, 4>> regionSourceBlocks_;
+    std::vector<Synth::ParseMessage> parseMessages_;
 
     // Names for the CC and notes as set by label_cc and label_key
     std::vector<CCNamePair> ccLabels_;
